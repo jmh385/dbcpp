@@ -1,5 +1,20 @@
 # Storage abstraction notes
 
+Two implementations exist:
+
+- `storage::InMemStorage` — default, process-lifetime only.
+- `storage::CsvStorage` — persistent CSV files, selected with `skidbc csv <directory>` (default directory `data`).
+
+## CSV layout
+
+One CSV file per storage path, written under the storage root with each path segment escaped (`%XX` for characters outside `A-Za-z0-9._-`). File suffix `.csv`.
+
+Columns: `path,bucket,field,type,value`, every field quoted, internal quotes doubled.
+
+`type` is one of `int`, `double`, `bool`, `string`, `strings`. `strings` encodes `std::vector<std::string>` as `<count>;<escaped items>`; inside that list `\` and `,` are backslash-escaped. This covers row records, index definitions, and index key lists.
+
+Limitations: each mutation rewrites the whole path file (no append log, no fsync, no atomic rename), no locking, and the whole store is loaded into memory at construction. Fine for the demo, not for concurrent or crash-sensitive use.
+
 Indexes currently use `storage::Storage` as-is:
 
 - Index definitions: path `__index_defs__/<database>/<collection>`, one bucket per indexed field.

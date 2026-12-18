@@ -1,4 +1,5 @@
 #include <iostream>
+#include <memory>
 #include <set>
 #include <string>
 #include <type_traits>
@@ -9,6 +10,7 @@
 
 #include "query/ddl_query_planner.cpp"
 #include "query/dml_query_planner.cpp"
+#include "storage/csv_storage.cpp"
 #include "storage/in_mem_storage.cpp"
 
 using namespace std;
@@ -71,8 +73,22 @@ namespace
     }
 } // namespace
 
-int main()
+int main(int argc, char **argv)
 {
+    // Usage: skidbc [inmem|csv [data-directory]]
+    std::unique_ptr<storage::Storage> store;
+    if (argc > 1 && std::string(argv[1]) == "csv")
+    {
+        std::string root = argc > 2 ? argv[2] : "data";
+        store.reset(new storage::CsvStorage(root));
+        std::cout << "Storage: csv (" << root << ")" << std::endl;
+    }
+    else
+    {
+        store.reset(new storage::InMemStorage());
+        std::cout << "Storage: in-memory" << std::endl;
+    }
+
     // --- Schema: Person(first_name: String, last_name: String, age: Int) ---
     schema::Schema person_schema;
     person_schema.add_element(new schema::SchemaElement("first_name", schema::FieldType::String));
@@ -83,14 +99,25 @@ int main()
     person_collection.add_index("last_name");
     database::Collection temp_collection("temp_person", &person_schema);
 
-    storage::InMemStorage store;
-
     // --- DDL operations ---
-    query::DdlQueryPlanner ddl(&store);
+    query::DdlQueryPlanner ddl(store.get());
+
+    auto ensure_collection = [&ddl](const database::Collection &collection)
+    {
+        std::unique_ptr<database::Collection> existing(ddl.find_by_id("app", collection.get_id()));
+        if (existing == nullptr)
+        {
+            ddl.create("app", collection);
+        }
+        else
+        {
+            ddl.update("app", collection);
+        }
+    };
 
     // create
-    ddl.create("app", person_collection);
-    ddl.create("app", temp_collection);
+    ensure_collection(person_collection);
+    ensure_collection(temp_collection);
     std::cout << "DDL create: person and temp_person created" << std::endl;
 
     // find_by_id
@@ -118,7 +145,7 @@ int main()
     std::cout << "DDL remove: temp_person " << (ddl.remove("app", "temp_person") ? "removed" : "not found") << std::endl;
 
     // --- DML operations ---
-    query::DmlQueryPlanner dml(&store, &ddl, "app");
+    query::DmlQueryPlanner dml(store.get(), &ddl, "app");
 
     // create
     dml.create("person", "p1", make_person("Alice", "Smith", 30));

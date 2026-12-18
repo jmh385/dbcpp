@@ -11,7 +11,7 @@ namespace storage
         /* data */
     public:
         Storage(/* args */);
-        ~Storage();
+        virtual ~Storage();
         virtual void load(std::string path, std::string bucket, std::unordered_map<std::string, std::any> data) = 0;
         virtual void load_path(std::string path, std::unordered_map<std::string, std::unordered_map<std::string, std::any>> buckets) = 0;
         virtual std::unordered_map<std::string, std::any> get(std::string path, std::string bucket) = 0;
