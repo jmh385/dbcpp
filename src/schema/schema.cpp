@@ -21,11 +21,11 @@ namespace schema
         Schema(vector<SchemaElement *> vec);
         ~Schema();
         void add_element(SchemaElement *element);
-        SchemaElement *get_element(std::string key);
+        SchemaElement *get_element(std::string key) const;
         vector<SchemaElement *> get_schema_elements();
         vector<SchemaElement *> get_schema_elements() const;
-        entry::ValueType coerce_value(std::string key, const std::any &raw_value);
-        entry::Entry *map_to_entry(const std::unordered_map<std::string, std::any> &raw_map);
+        entry::ValueType coerce_value(std::string key, const std::any &raw_value) const;
+        entry::Entry *map_to_entry(const std::unordered_map<std::string, std::any> &raw_map) const;
         std::unordered_map<std::string, std::any> entry_to_map(const entry::Entry &entry);
         bool validate(const entry::Entry &entry);
         bool validate(const entry::Entry *entry);
@@ -33,7 +33,6 @@ namespace schema
 
     Schema::Schema()
     {
-        this->vec;
     }
 
     Schema::Schema(vector<SchemaElement *> vec)
@@ -50,7 +49,7 @@ namespace schema
         this->vec.push_back(element);
     }
 
-    SchemaElement *Schema::get_element(std::string key)
+    SchemaElement *Schema::get_element(std::string key) const
     {
         for (SchemaElement *element : this->vec)
         {
@@ -72,7 +71,7 @@ namespace schema
         return this->vec;
     }
 
-    entry::ValueType Schema::coerce_value(std::string key, const std::any &raw_value)
+    entry::ValueType Schema::coerce_value(std::string key, const std::any &raw_value) const
     {
         SchemaElement *element = this->get_element(key);
         if (element == nullptr)
@@ -83,7 +82,7 @@ namespace schema
         return element->coerce(raw_value);
     }
 
-    entry::Entry *Schema::map_to_entry(const std::unordered_map<std::string, std::any> &raw_map)
+    entry::Entry *Schema::map_to_entry(const std::unordered_map<std::string, std::any> &raw_map) const
     {
         std::unordered_map<std::string, entry::ValueType> values;
         values.reserve(raw_map.size());

@@ -14,7 +14,7 @@ namespace query
         Query(/* args */);
         explicit Query(const Filter *filter);
         virtual ~Query();
-        virtual std::set<std::string> *get_fields() = 0;
+        virtual const std::set<std::string> *get_fields() const = 0;
         virtual const Filter *get_filter() const;
         virtual bool matches(const entry::Entry *entry) const;
     };

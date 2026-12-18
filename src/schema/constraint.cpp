@@ -1,5 +1,5 @@
 #pragma once
-#include "entry/variant.cpp"
+#include "../entry/variant.cpp"
 
 namespace schema
 {

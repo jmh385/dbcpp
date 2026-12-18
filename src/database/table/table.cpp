@@ -1,4 +1,4 @@
-#include "schema/schema.cpp"
+#include "../../schema/schema.cpp"
 namespace database
 {
     class Table

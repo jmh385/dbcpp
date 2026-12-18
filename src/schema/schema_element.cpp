@@ -3,7 +3,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-#include "field_Type.cpp"
+#include "field_type.cpp"
 #include "type_constraint.cpp"
 #include "../entry/variant.cpp"
 
@@ -21,9 +21,9 @@ namespace schema
     public:
         SchemaElement(string name, FieldType fieldType);
         ~SchemaElement();
-        string get_name();
-        FieldType get_field_type();
-        entry::ValueType coerce(const std::any &raw_value);
+        string get_name() const;
+        FieldType get_field_type() const;
+        entry::ValueType coerce(const std::any &raw_value) const;
         void add_constraint(const Constraint *constraint);
         vector<const Constraint *> get_constraints() const;
         bool validate(const entry::ValueType &value) const;
@@ -35,12 +35,12 @@ namespace schema
     {
     }
 
-    string SchemaElement::get_name()
+    string SchemaElement::get_name() const
     {
         return this->name;
     }
 
-    FieldType SchemaElement::get_field_type()
+    FieldType SchemaElement::get_field_type() const
     {
         return this->fieldType;
     }
@@ -80,7 +80,7 @@ namespace schema
         return true;
     }
 
-    entry::ValueType SchemaElement::coerce(const std::any &raw_value)
+    entry::ValueType SchemaElement::coerce(const std::any &raw_value) const
     {
         switch (this->fieldType)
         {

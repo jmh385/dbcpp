@@ -6,7 +6,8 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
-#include "schema/schema.cpp"
+#include "../../schema/schema.cpp"
+#include "../../database/index/single_field_index.cpp"
 
 namespace database
 {
@@ -16,6 +17,7 @@ namespace database
         std::string name;
         std::vector<std::unique_ptr<schema::SchemaElement>> elements;
         schema::Schema schema;
+        std::vector<std::unique_ptr<index::Index>> indexes;
 
         Collection(std::string name, const std::unordered_map<std::string, std::any> &raw_schema);
 
@@ -26,6 +28,8 @@ namespace database
         const std::string &get_id() const;
         schema::Schema *get_schema();
         const schema::Schema *get_schema() const;
+        void add_index(std::string field_name);
+        std::vector<const index::Index *> get_indexes() const;
         std::unordered_map<std::string, std::any> to_map() const;
         static Collection *from_map(std::string name, const std::unordered_map<std::string, std::any> &raw_schema);
     };
@@ -98,6 +102,26 @@ namespace database
     const schema::Schema *Collection::get_schema() const
     {
         return &this->schema;
+    }
+
+    void Collection::add_index(std::string field_name)
+    {
+        if (this->schema.get_element(field_name) == nullptr)
+        {
+            throw std::invalid_argument("Field '" + field_name + "' does not exist in the schema");
+        }
+        this->indexes.push_back(std::unique_ptr<index::Index>(new index::SingleFieldIndex(std::move(field_name))));
+    }
+
+    std::vector<const index::Index *> Collection::get_indexes() const
+    {
+        std::vector<const index::Index *> result;
+        result.reserve(this->indexes.size());
+        for (const std::unique_ptr<index::Index> &idx : this->indexes)
+        {
+            result.push_back(idx.get());
+        }
+        return result;
     }
 
     std::unordered_map<std::string, std::any> Collection::to_map() const

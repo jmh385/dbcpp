@@ -1,6 +1,6 @@
 #pragma once
-#include "entry/entry.cpp"
-#include "schema/schema.cpp"
+#include "../entry/entry.cpp"
+#include "../schema/schema.cpp"
 namespace database
 {
     class Database
