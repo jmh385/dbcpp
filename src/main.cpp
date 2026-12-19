@@ -97,6 +97,7 @@ int main(int argc, char **argv)
 
     database::Collection person_collection("person", &person_schema);
     person_collection.add_index("last_name");
+    person_collection.add_range_index("age");
     database::Collection temp_collection("temp_person", &person_schema);
 
     // --- DDL operations ---
@@ -138,6 +139,7 @@ int main(int argc, char **argv)
     // update
     database::Collection updated_person("person", &person_schema);
     updated_person.add_index("last_name");
+    updated_person.add_range_index("age");
     ddl.update("app", updated_person);
     std::cout << "DDL update: person schema replaced" << std::endl;
 
@@ -177,6 +179,20 @@ int main(int argc, char **argv)
     std::vector<entry::Entry *> matches = dml.query("person", &smith30);
     std::cout << "DML query: " << matches.size() << " match(es)" << std::endl;
     for (entry::Entry *match : matches)
+    {
+        print_entry(match);
+        delete match;
+    }
+
+    // query: age > 30 (range index)
+    query::RangeMatch age_range("age", 30, query::RangeOperator::Greater);
+    query::AndFilter range_filter;
+    range_filter.add_match(&age_range);
+    PersonQuery older_than_30(&range_filter, {"age"});
+
+    std::vector<entry::Entry *> older = dml.query("person", &older_than_30);
+    std::cout << "DML range query: " << older.size() << " match(es)" << std::endl;
+    for (entry::Entry *match : older)
     {
         print_entry(match);
         delete match;

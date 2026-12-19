@@ -24,6 +24,7 @@ namespace schema
         SchemaElement *get_element(std::string key) const;
         vector<SchemaElement *> get_schema_elements();
         vector<SchemaElement *> get_schema_elements() const;
+        bool supports_range(std::string key) const;
         entry::ValueType coerce_value(std::string key, const std::any &raw_value) const;
         entry::Entry *map_to_entry(const std::unordered_map<std::string, std::any> &raw_map) const;
         std::unordered_map<std::string, std::any> entry_to_map(const entry::Entry &entry);
@@ -69,6 +70,16 @@ namespace schema
     vector<SchemaElement *> Schema::get_schema_elements() const
     {
         return this->vec;
+    }
+
+    bool Schema::supports_range(std::string key) const
+    {
+        SchemaElement *element = this->get_element(key);
+        if (element == nullptr)
+        {
+            return false;
+        }
+        return element->supports_range();
     }
 
     entry::ValueType Schema::coerce_value(std::string key, const std::any &raw_value) const

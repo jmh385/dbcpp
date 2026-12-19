@@ -8,6 +8,7 @@
 #include <vector>
 #include "../../schema/schema.cpp"
 #include "../../database/index/single_field_index.cpp"
+#include "../../database/index/range_index.cpp"
 
 namespace database
 {
@@ -29,6 +30,7 @@ namespace database
         schema::Schema *get_schema();
         const schema::Schema *get_schema() const;
         void add_index(std::string field_name);
+        void add_range_index(std::string field_name);
         std::vector<const index::Index *> get_indexes() const;
         std::unordered_map<std::string, std::any> to_map() const;
         static Collection *from_map(std::string name, const std::unordered_map<std::string, std::any> &raw_schema);
@@ -111,6 +113,20 @@ namespace database
             throw std::invalid_argument("Field '" + field_name + "' does not exist in the schema");
         }
         this->indexes.push_back(std::unique_ptr<index::Index>(new index::SingleFieldIndex(std::move(field_name))));
+    }
+
+    void Collection::add_range_index(std::string field_name)
+    {
+        schema::SchemaElement *element = this->schema.get_element(field_name);
+        if (element == nullptr)
+        {
+            throw std::invalid_argument("Field '" + field_name + "' does not exist in the schema");
+        }
+        if (!element->supports_range())
+        {
+            throw std::invalid_argument("Field '" + field_name + "' has a type that does not support range indexing");
+        }
+        this->indexes.push_back(std::unique_ptr<index::Index>(new index::RangeIndex(std::move(field_name))));
     }
 
     std::vector<const index::Index *> Collection::get_indexes() const

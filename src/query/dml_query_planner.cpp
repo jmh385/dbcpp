@@ -66,6 +66,53 @@ namespace query
             }
             return result;
         }
+
+        std::vector<const RangeMatch *> collect_range_matches(const Filter *filter)
+        {
+            std::vector<const RangeMatch *> result;
+            if (filter == nullptr)
+            {
+                return result;
+            }
+
+            const AndFilter *and_filter = dynamic_cast<const AndFilter *>(filter);
+            if (and_filter != nullptr)
+            {
+                for (const Match *match : and_filter->get_matches())
+                {
+                    const RangeMatch *range_match = dynamic_cast<const RangeMatch *>(match);
+                    if (range_match != nullptr)
+                    {
+                        result.push_back(range_match);
+                    }
+                }
+                return result;
+            }
+
+            const RangeMatch *range_match = dynamic_cast<const RangeMatch *>(filter);
+            if (range_match != nullptr)
+            {
+                result.push_back(range_match);
+            }
+            return result;
+        }
+
+        std::vector<std::string> range_keys(const index::Index *idx, storage::Storage *store, const std::string &path, const RangeMatch *match)
+        {
+            const entry::ValueType *bound = &match->get_bound();
+            switch (match->get_operator())
+            {
+            case RangeOperator::Less:
+                return idx->range_lookup(store, path, nullptr, false, bound, false);
+            case RangeOperator::LessEqual:
+                return idx->range_lookup(store, path, nullptr, false, bound, true);
+            case RangeOperator::Greater:
+                return idx->range_lookup(store, path, bound, false, nullptr, false);
+            case RangeOperator::GreaterEqual:
+                return idx->range_lookup(store, path, bound, true, nullptr, false);
+            }
+            return std::vector<std::string>();
+        }
     } // namespace
 
     DmlQueryPlanner::DmlQueryPlanner(storage::Storage *store, DdlQueryPlanner *ddl, std::string database_name)
@@ -189,7 +236,9 @@ namespace query
 
         const index::Index *usable_index = nullptr;
         const FieldMatch *usable_match = nullptr;
+        const RangeMatch *usable_range_match = nullptr;
         std::vector<const FieldMatch *> field_matches = collect_field_matches(query_object->get_filter());
+        std::vector<const RangeMatch *> range_matches = collect_range_matches(query_object->get_filter());
         for (const index::Index *idx : collection->get_indexes())
         {
             if (!idx->can_index(query_object))
@@ -205,6 +254,18 @@ namespace query
                     break;
                 }
             }
+            if (usable_index == nullptr && idx->supports_range())
+            {
+                for (const RangeMatch *range_match : range_matches)
+                {
+                    if (range_match->get_field_name() == idx->get_field_name())
+                    {
+                        usable_index = idx;
+                        usable_range_match = range_match;
+                        break;
+                    }
+                }
+            }
             if (usable_index != nullptr)
             {
                 break;
@@ -216,10 +277,16 @@ namespace query
         {
             if (usable_index != nullptr)
             {
-                std::vector<std::string> keys = usable_index->lookup(
-                    this->store,
-                    index::data_path(this->database_name, table, usable_index->get_field_name()),
-                    usable_match->get_expected_value());
+                const std::string path = index::data_path(this->database_name, table, usable_index->get_field_name());
+                std::vector<std::string> keys;
+                if (usable_range_match != nullptr)
+                {
+                    keys = range_keys(usable_index, this->store, path, usable_range_match);
+                }
+                else
+                {
+                    keys = usable_index->lookup(this->store, path, usable_match->get_expected_value());
+                }
                 for (const std::string &key : keys)
                 {
                     std::unordered_map<std::string, std::any> raw = this->store->get(table, key);

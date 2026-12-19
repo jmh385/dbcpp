@@ -47,6 +47,7 @@ namespace query
             const std::string &field = idx->get_field_name();
             std::unordered_map<std::string, std::any> record;
             record.emplace("field", std::any(field));
+            record.emplace("kind", std::any(index::kind_name(idx->get_kind())));
             this->store->load(defs, field, std::move(record));
         }
     }
@@ -64,7 +65,28 @@ namespace query
             {
                 continue;
             }
-            collection->add_index(definition.first);
+            std::string kind = "single";
+            std::unordered_map<std::string, std::any>::const_iterator kind_it = definition.second.find("kind");
+            if (kind_it != definition.second.end())
+            {
+                const std::string *stored_kind = std::any_cast<std::string>(&kind_it->second);
+                if (stored_kind != nullptr)
+                {
+                    kind = *stored_kind;
+                }
+            }
+            if (index::parse_kind(kind) == index::IndexKind::Range)
+            {
+                if (!collection->get_schema()->supports_range(definition.first))
+                {
+                    continue;
+                }
+                collection->add_range_index(definition.first);
+            }
+            else
+            {
+                collection->add_index(definition.first);
+            }
         }
     }
 
@@ -145,10 +167,10 @@ namespace query
         const std::string defs = index::defs_path(database_name, collection.get_id());
         std::unordered_map<std::string, std::unordered_map<std::string, std::any>> existing_defs = this->store->get_path(defs);
 
-        std::set<std::string> declared;
+        std::unordered_map<std::string, index::IndexKind> declared;
         for (const index::Index *idx : collection.get_indexes())
         {
-            declared.insert(idx->get_field_name());
+            declared.emplace(idx->get_field_name(), idx->get_kind());
         }
 
         for (const std::pair<const std::string, std::unordered_map<std::string, std::any>> &definition : existing_defs)
@@ -172,13 +194,33 @@ namespace query
             bool existed = existing_defs.find(field) != existing_defs.end();
             std::unordered_map<std::string, std::any> record;
             record.emplace("field", std::any(field));
+            record.emplace("kind", std::any(index::kind_name(idx->get_kind())));
             this->store->load(defs, field, std::move(record));
-            if (existed)
-            {
-                continue;
-            }
 
             const std::string path = index::data_path(database_name, collection.get_id(), field);
+            if (existed)
+            {
+                std::string existing_kind = "single";
+                std::unordered_map<std::string, std::any>::const_iterator kind_it = existing_defs.find(field)->second.find("kind");
+                if (kind_it != existing_defs.find(field)->second.end())
+                {
+                    const std::string *stored_kind = std::any_cast<std::string>(&kind_it->second);
+                    if (stored_kind != nullptr)
+                    {
+                        existing_kind = *stored_kind;
+                    }
+                }
+                if (index::parse_kind(existing_kind) == idx->get_kind())
+                {
+                    continue;
+                }
+                std::unordered_map<std::string, std::unordered_map<std::string, std::any>> buckets = this->store->get_path(path);
+                for (const std::pair<const std::string, std::unordered_map<std::string, std::any>> &bucket : buckets)
+                {
+                    this->store->remove(path, bucket.first);
+                }
+            }
+
             std::unordered_map<std::string, std::unordered_map<std::string, std::any>> rows = this->store->get_path(collection.get_id());
             for (const std::pair<const std::string, std::unordered_map<std::string, std::any>> &row : rows)
             {

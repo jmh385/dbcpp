@@ -52,6 +52,7 @@ namespace index
     public:
         SingleFieldIndex(std::string fieldName);
         ~SingleFieldIndex() override;
+        IndexKind get_kind() const override;
         bool can_index(const query::Query *query) const override;
         const std::string &get_field_name() const override;
         void add(storage::Storage *store, const std::string &path, const std::string &primary_key, const entry::ValueType &value) const override;
@@ -65,6 +66,11 @@ namespace index
 
     SingleFieldIndex::~SingleFieldIndex()
     {
+    }
+
+    IndexKind SingleFieldIndex::get_kind() const
+    {
+        return IndexKind::SingleField;
     }
 
     bool SingleFieldIndex::can_index(const query::Query *query) const

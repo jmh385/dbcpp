@@ -23,6 +23,7 @@ namespace schema
         ~SchemaElement();
         string get_name() const;
         FieldType get_field_type() const;
+        bool supports_range() const;
         entry::ValueType coerce(const std::any &raw_value) const;
         void add_constraint(const Constraint *constraint);
         vector<const Constraint *> get_constraints() const;
@@ -43,6 +44,11 @@ namespace schema
     FieldType SchemaElement::get_field_type() const
     {
         return this->fieldType;
+    }
+
+    bool SchemaElement::supports_range() const
+    {
+        return schema::supports_range(this->fieldType);
     }
 
     void SchemaElement::add_constraint(const Constraint *constraint)
